@@ -112,7 +112,7 @@ android {
 		lite {
 			dimension "version"
 
-			applicationIdSuffix ".lite"
+			applicationIdSuffix ".personal"
 			resValue "string", "app_id", androidApplicationId + applicationIdSuffix
 		}
 
