@@ -69,8 +69,11 @@ class VaultStreams @Inject constructor(
 	/**
 	 * A stream of [path]'s cleartext, or null if it can't be streamed and the caller should fall back to a download:
 	 * not a WebDAV vault, vault locked, a local copy is current (e.g. a pending upload), or the size is unknown.
+	 *
+	 * Unless [verified] is false, the file is first checked in the cloud to be the listed version. Thumbnails skip that
+	 * round trip: a file changed since its listing gets a new thumbnail once a listing shows the change.
 	 */
-	fun open(path: VaultPath): VaultStream? {
+	fun open(path: VaultPath, verified: Boolean = true): VaultStream? {
 		try {
 			if (path.vault.cloudType != CloudType.WEBDAV) {
 				return null
@@ -87,7 +90,7 @@ class VaultStreams @Inject constructor(
 			}
 			val cryptor = cryptors.unlockedVault(path.vault)?.let { cryptors[it].get() } ?: return null
 			val key = "${metadata.vaultId}_${metadata.id}_${lastModified / 1000}_$size"
-			return VaultStream(cryptor, size, blockCache, key) { remoteFor(path, metadata) }
+			return VaultStream(cryptor, size, blockCache, key) { remoteFor(path, metadata, verified) }
 		} catch (e: Exception) {
 			LOG.w(e, "Can't stream ${metadataCache.logId(path)}, falling back to a download")
 			return null
@@ -97,13 +100,13 @@ class VaultStreams @Inject constructor(
 	/**
 	 * Where [path]'s encrypted file is, looked up only once a chunk has to be fetched, so cached files open offline.
 	 */
-	private fun remoteFor(path: VaultPath, metadata: DocumentMetadataEntity): RangeSource {
+	private fun remoteFor(path: VaultPath, metadata: DocumentMetadataEntity, verified: Boolean): RangeSource {
 		val cloudPath = metadataCache.readFromCloud(path)()
 		val requested = contentRepository.file(metadataCache.parentFolder(cloudPath), cloudPath.name)
-		val file = contentRepository.metadata(requested) as? CryptoFile ?: throw IOException("${metadataCache.logId(path)} is gone from the cloud")
+		val file = (if (verified) contentRepository.metadata(requested) else requested) as? CryptoFile ?: throw IOException("${metadataCache.logId(path)} is gone from the cloud")
 		val encrypted = file.cloudFile as? WebDavFile ?: throw IOException("not a WebDAV file")
 		val cloud = encrypted.cloud as? WebDavCloud ?: throw IOException("no WebDAV cloud")
-		if (file.modified?.time?.div(1000) != metadata.lastModified?.div(1000)) {
+		if (verified && file.modified?.time?.div(1000) != metadata.lastModified?.div(1000)) {
 			throw IOException("${metadataCache.logId(path)} changed in the cloud; refresh the folder")
 		}
 		val url = (cloud.url().toHttpUrlOrNull() ?: throw IOException("bad cloud url")).newBuilder() //

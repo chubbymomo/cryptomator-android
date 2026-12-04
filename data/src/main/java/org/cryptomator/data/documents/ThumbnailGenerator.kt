@@ -121,6 +121,7 @@ class ThumbnailGenerator @JvmOverloads constructor(
 			return false
 		}
 		if (personalIsVideo(metadata)) return personalVideoThumbnail(path)?.let { store.put(metadata, version, it); events.onChanged(requireNotNull(path.parent)); true } ?: false.also { synchronized(requested) { undecodable.add(key) } } // personal build
+		personalImageThumbnail(path)?.let { store.put(metadata, version, it); events.onChanged(requireNotNull(path.parent)); return true } // personal build: parallel, no extra round trip
 		val copy = contentCache.currentCopy(path, metadata)
 		val image = copy ?: download(path)
 		try {

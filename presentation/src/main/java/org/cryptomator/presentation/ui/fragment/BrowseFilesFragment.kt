@@ -327,6 +327,8 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 
 	fun setSort(comparator: Comparator<CloudNodeModel<*>>) {
 		cloudNodesAdapter.setSort(comparator)
+		cloudNodesAdapter.replaceAll(ArrayList(cloudNodesAdapter.renderedCloudNodes())) // personal build: re-sort now and show the top
+		binding.recyclerViewLayout.recyclerView.scrollToPosition(0) // personal build
 	}
 
 	companion object {

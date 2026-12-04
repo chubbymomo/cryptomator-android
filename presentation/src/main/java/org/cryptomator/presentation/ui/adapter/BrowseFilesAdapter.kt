@@ -46,7 +46,7 @@ constructor(
 	private val sharedPreferencesHandler: SharedPreferencesHandler, //
 	private val thumbnailLoader: ThumbnailLoader, //
 	private val mimeTypes: MimeTypes
-) : RecyclerViewBaseAdapter<CloudNodeModel<*>, BrowseFilesAdapter.ItemClickListener, VaultContentViewHolder, ItemBrowseFilesNodeBinding>(CloudNodeModelNameAZComparator()), FastScrollRecyclerView.SectionedAdapter {
+) : RecyclerViewBaseAdapter<CloudNodeModel<*>, BrowseFilesAdapter.ItemClickListener, VaultContentViewHolder, ItemBrowseFilesNodeBinding>(CloudNodeModelDateNewestFirstComparator()), FastScrollRecyclerView.SectionedAdapter { // personal build: newest first
 
 	private var chooseCloudNodeSettings: ChooseCloudNodeSettings? = null
 	private var navigationMode: ChooseCloudNodeSettings.NavigationMode? = null

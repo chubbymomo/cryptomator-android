@@ -2,6 +2,11 @@ package org.cryptomator.data.documents
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.media.MediaDataSource
 import android.media.MediaMetadataRetriever
 import org.cryptomator.cryptolib.api.Cryptor
@@ -15,6 +20,7 @@ import org.cryptomator.domain.repository.VaultRepository
 import org.cryptomator.util.named
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
 import java.util.concurrent.ConcurrentHashMap
@@ -158,4 +164,90 @@ internal fun personalVideoThumbnail(path: VaultPath): ByteArray? {
 }
 
 private const val VIDEO_THUMBNAIL_SIZE = 384
-internal const val PERSONAL_THUMBNAIL_WORKERS = 4
+internal const val PERSONAL_THUMBNAIL_WORKERS = 6
+
+/**
+ * A JPEG thumbnail of the image at [path], read through a stream (see [VaultStreams]) instead of the app's download
+ * queue: that runs two transfers at a time and asks the cloud about each file first, so a folder of photos filled in
+ * slowly. Null if it can't be made this way; the caller then falls back to the usual download.
+ */
+internal fun personalImageThumbnail(path: VaultPath): ByteArray? {
+	val stream = ThumbnailCipher.instance?.streams()?.open(path, verified = false) ?: return null
+	return try {
+		val orientation = try {
+			ExifInterface(StreamInput(stream)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+		} catch (e: Exception) {
+			ExifInterface.ORIENTATION_NORMAL
+		}
+		val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+		BitmapFactory.decodeStream(StreamInput(stream), null, bounds)
+		if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+		var sampleSize = 1
+		while (minOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= IMAGE_THUMBNAIL_SIZE) {
+			sampleSize *= 2
+		}
+		val bitmap = BitmapFactory.decodeStream(StreamInput(stream), null, BitmapFactory.Options().apply { inSampleSize = sampleSize }) ?: return null
+		val upright = upright(bitmap, orientation)
+		val opaque = if (!upright.hasAlpha()) upright else Bitmap.createBitmap(upright.width, upright.height, Bitmap.Config.ARGB_8888).apply {
+			eraseColor(Color.WHITE)
+			Canvas(this).drawBitmap(upright, 0f, 0f, null)
+		}
+		ByteArrayOutputStream().use { out ->
+			if (opaque.compress(Bitmap.CompressFormat.JPEG, 85, out)) out.toByteArray() else null
+		}
+	} catch (e: Exception) {
+		LOG.i(e, "No streamed thumbnail, falling back to a download")
+		null
+	} catch (e: OutOfMemoryError) {
+		null
+	} finally {
+		stream.close()
+	}
+}
+
+private fun upright(bitmap: Bitmap, orientation: Int): Bitmap {
+	val matrix = Matrix()
+	when (orientation) {
+		ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+		ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+		ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+		ExifInterface.ORIENTATION_TRANSPOSE -> matrix.apply { postRotate(90f); postScale(-1f, 1f) }
+		ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+		ExifInterface.ORIENTATION_TRANSVERSE -> matrix.apply { postRotate(-90f); postScale(-1f, 1f) }
+		ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+		else -> return bitmap
+	}
+	return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+}
+
+/**
+ * A [VaultStream] from its start, for decoders that want an InputStream. Each pass makes a new one; parts already
+ * fetched are read from the stream's cache.
+ */
+internal class StreamInput(private val stream: VaultStream) : InputStream() {
+
+	private var position = 0L
+
+	override fun read(): Int {
+		val one = ByteArray(1)
+		return if (read(one, 0, 1) <= 0) -1 else one[0].toInt() and 0xFF
+	}
+
+	override fun read(b: ByteArray, off: Int, len: Int): Int {
+		if (len == 0) return 0
+		val n = stream.read(position, len, b, off)
+		if (n <= 0) return -1
+		position += n
+		return n
+	}
+
+	override fun skip(n: Long): Long {
+		val skipped = minOf(n, stream.size - position).coerceAtLeast(0)
+		position += skipped
+		return skipped
+	}
+
+	override fun available(): Int = minOf(Int.MAX_VALUE.toLong(), stream.size - position).toInt()
+}
+
+private const val IMAGE_THUMBNAIL_SIZE = 256
