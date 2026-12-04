@@ -79,6 +79,7 @@ import org.cryptomator.presentation.model.mappers.ProgressModelMapper
 import org.cryptomator.presentation.model.mappers.ProgressStateModelMapper
 import org.cryptomator.presentation.service.OpenWritableFileNotification
 import org.cryptomator.presentation.ui.activity.view.BrowseFilesView
+import org.cryptomator.presentation.ui.fragment.PersonalVideoPageFragment
 import org.cryptomator.presentation.ui.dialog.ChangeFailedDialog
 import org.cryptomator.presentation.ui.dialog.ExportCloudFilesDialog
 import org.cryptomator.presentation.ui.dialog.FileNameDialog
@@ -974,7 +975,7 @@ class BrowseFilesPresenter @Inject constructor( //
 			val previewCloudFiles = ArrayList<CloudFileModel>()
 			view?.renderedCloudNodes()
 				?.filterIsInstance<CloudFileModel>()
-				?.filterTo(previewCloudFiles, ::isPreviewImage)
+				?.filterTo(previewCloudFiles) { isPreviewImage(it) || PersonalVideoPageFragment.isVideo(it) } // personal build: videos too
 			return previewCloudFiles
 		}
 

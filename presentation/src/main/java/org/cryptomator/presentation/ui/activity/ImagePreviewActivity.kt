@@ -24,6 +24,7 @@ import org.cryptomator.presentation.presenter.ImagePreviewPresenter
 import org.cryptomator.presentation.ui.activity.view.ImagePreviewView
 import org.cryptomator.presentation.ui.dialog.ConfirmDeleteCloudNodeDialog
 import org.cryptomator.presentation.ui.fragment.ImagePreviewFragment
+import org.cryptomator.presentation.ui.fragment.PersonalVideoPageFragment
 import javax.inject.Inject
 
 @Activity
@@ -229,7 +230,7 @@ class ImagePreviewActivity : BaseActivity<ActivityImagePreviewBinding>(ActivityI
 		}
 
 		override fun getItem(position: Int): Fragment {
-			return ImagePreviewFragment.newInstance(imagePreviewFiles[presenter.pageIndexes[position]])
+			return PersonalVideoPageFragment.pageFor(imagePreviewFiles[presenter.pageIndexes[position]]) ?: ImagePreviewFragment.newInstance(imagePreviewFiles[presenter.pageIndexes[position]]) // personal build: videos too
 		}
 
 		override fun getCount(): Int = presenter.pageIndexes.size
