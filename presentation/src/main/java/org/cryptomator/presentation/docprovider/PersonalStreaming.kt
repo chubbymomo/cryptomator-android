@@ -46,3 +46,48 @@ fun personalStreamIntent(file: CloudFileModel, mimeTypes: MimeTypes): Intent? {
 		addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 	}
 }
+
+/**
+ * Personal build: thumbnails are stored encrypted (see ThumbnailCipher), so the Files app gets them decrypted in
+ * memory through a seekable proxy descriptor; nothing decrypted touches storage.
+ */
+internal fun personalThumbnailDescriptor(context: Context, thumbnail: java.io.File): android.content.res.AssetFileDescriptor {
+	val jpeg = org.cryptomator.data.documents.ThumbnailCipher.read(thumbnail) ?: throw java.io.FileNotFoundException("thumbnail not readable now")
+	val callback = object : android.os.ProxyFileDescriptorCallback() {
+		override fun onGetSize(): Long = jpeg.size.toLong()
+
+		override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
+			if (offset >= jpeg.size) return 0
+			val n = minOf(size, jpeg.size - offset.toInt())
+			System.arraycopy(jpeg, offset.toInt(), data, 0, n)
+			return n
+		}
+
+		override fun onRelease() {}
+	}
+	val descriptor = context.getSystemService(android.os.storage.StorageManager::class.java) //
+		.openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, callback, thumbnailHandler)
+	return android.content.res.AssetFileDescriptor(descriptor, 0, jpeg.size.toLong())
+}
+
+private val thumbnailHandler by lazy { android.os.Handler(android.os.HandlerThread("PersonalThumbnails").apply { start() }.looper) }
+
+/**
+ * Personal build: whether [name] is a video, which gets a thumbnail like an image.
+ */
+fun personalIsVideoName(name: String, mimeTypes: MimeTypes): Boolean = mimeTypes.fromFilename(name)?.mediatype == "video"
+
+private var personalPrefetchedFolder: String? = null
+
+/**
+ * Personal build: the thumbnails missing on screen, followed, once per folder shown, by those of all other files in
+ * the folder, so the whole folder fills in in the background (the generator works on the first ones first).
+ */
+fun personalWithRestOfFolder(missing: Collection<CloudFileModel>, folderPath: String, all: List<org.cryptomator.presentation.model.CloudNodeModel<*>>): ArrayList<CloudFileModel> {
+	val result = ArrayList(missing)
+	if (personalPrefetchedFolder != folderPath) {
+		personalPrefetchedFolder = folderPath
+		all.filterIsInstance<CloudFileModel>().filterTo(result) { it !in missing && it.thumbnail == null && it.toCloudNode() is CachedVaultFile }
+	}
+	return result
+}

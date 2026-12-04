@@ -21,6 +21,7 @@ import android.provider.DocumentsProvider
 import androidx.room.InvalidationTracker
 import org.cryptomator.data.db.entities.DocumentMetadataEntity
 import org.cryptomator.data.documents.DocumentMetadataCache
+import org.cryptomator.data.documents.personalHasPreview
 import org.cryptomator.domain.Vault
 import org.cryptomator.domain.VaultPath
 import org.cryptomator.domain.exception.BackendException
@@ -339,7 +340,7 @@ class CryptomatorDocumentsProvider : DocumentsProvider() {
 	}
 
 	private fun thumbnailFlag(metadata: DocumentMetadataEntity): Int {
-		return if (metadata.isImage) Document.FLAG_SUPPORTS_THUMBNAIL else 0
+		return if (personalHasPreview(metadata)) Document.FLAG_SUPPORTS_THUMBNAIL else 0 // personal build: videos too
 	}
 
 	/**
@@ -351,7 +352,7 @@ class CryptomatorDocumentsProvider : DocumentsProvider() {
 		requireNotNull(documentId)
 
 		val thumbnail = followingDocument(documentId, ::unlockedPath) { path -> storedThumbnail(path, metadataCache.requireCachedDocument(path), thumbnailStore, thumbnailGenerator) }
-		return AssetFileDescriptor(ParcelFileDescriptor.open(thumbnail, ParcelFileDescriptor.MODE_READ_ONLY), 0, thumbnail.length())
+		return personalThumbnailDescriptor(context!!, thumbnail) // personal build: thumbnails are encrypted
 	}
 
 	private fun errorCursor(projection: Array<String>, e: BackendException): Cursor {

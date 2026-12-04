@@ -15,6 +15,7 @@ import org.cryptomator.presentation.databinding.ItemBrowseFilesNodeBinding
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.NavigationMode.BROWSE_FILES
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.NavigationMode.SELECT_ITEMS
+import org.cryptomator.presentation.docprovider.personalIsVideoName
 import org.cryptomator.presentation.model.CloudFileModel
 import org.cryptomator.presentation.model.CloudFolderModel
 import org.cryptomator.presentation.model.CloudNodeModel
@@ -198,7 +199,7 @@ constructor(
 		}
 
 		private fun bindNodeImage(node: CloudNodeModel<*>) {
-			val image = (node as? CloudFileModel)?.takeIf { mimeTypes.isImage(it.name) }
+			val image = (node as? CloudFileModel)?.takeIf { mimeTypes.isImage(it.name) || personalIsVideoName(it.name, mimeTypes) } // personal build: videos too
 			val thumbnail = image?.thumbnail
 			if (thumbnail != null) {
 				thumbnailLoader.load(thumbnail, binding.cloudNodeImage, bindCloudNodeImage(node))

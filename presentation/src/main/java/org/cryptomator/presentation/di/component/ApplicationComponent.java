@@ -10,6 +10,7 @@ import org.cryptomator.data.documents.DocumentMetadataCache;
 import org.cryptomator.data.documents.DocumentsModule;
 import org.cryptomator.data.documents.ThumbnailGenerator;
 import org.cryptomator.data.documents.ThumbnailStore;
+import org.cryptomator.data.documents.ThumbnailCipher;
 import org.cryptomator.data.documents.VaultDocumentEvents;
 import org.cryptomator.data.documents.VaultStreams;
 import org.cryptomator.data.repository.RepositoryModule;
@@ -75,6 +76,8 @@ public interface ApplicationComponent {
 	ThumbnailGenerator thumbnailGenerator();
 
 	VaultStreams vaultStreams(); // personal build
+
+	ThumbnailCipher thumbnailCipher(); // personal build
 
 	FileUtil fileUtil();
 

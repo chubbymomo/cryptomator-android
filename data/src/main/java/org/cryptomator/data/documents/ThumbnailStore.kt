@@ -50,7 +50,7 @@ class ThumbnailStore @JvmOverloads constructor(
 		synchronized(lock) {
 			directory.mkdirs()
 			val written = File(directory, "${file(metadata, version).name}.tmp")
-			written.writeBytes(jpeg)
+			written.writeBytes(personalSealed(metadata, jpeg) ?: return) // personal build: encrypted, never in the clear
 			if (!written.renameTo(file(metadata, version))) {
 				written.delete()
 				LOG.w("Failed to store the thumbnail of ${metadata.vaultId}:${metadata.id}")

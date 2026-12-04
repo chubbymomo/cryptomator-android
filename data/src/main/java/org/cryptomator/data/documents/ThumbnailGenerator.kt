@@ -38,7 +38,7 @@ class ThumbnailGenerator @JvmOverloads constructor(
 	private val contentCache: DocumentContentCache,
 	private val events: VaultDocumentEvents,
 	private val temporaryDirectory: File,
-	private val executor: Executor = Executors.newSingleThreadExecutor { Thread(it, "ThumbnailGenerator").apply { isDaemon = true } },
+	private val executor: Executor = Executors.newFixedThreadPool(PERSONAL_THUMBNAIL_WORKERS) { Thread(it, "ThumbnailGenerator").apply { isDaemon = true } },
 	private val makeThumbnail: (File) -> ByteArray? = ::jpegThumbnail
 ) {
 
@@ -46,7 +46,7 @@ class ThumbnailGenerator @JvmOverloads constructor(
 	 * The images to make a preview of, the next one first; guarded by itself.
 	 */
 	private val requested = ArrayDeque<VaultPath>()
-	private var isRunning = false
+	private var running = 0 // personal build: number of workers
 
 	/**
 	 * The versions of images that could not be decoded, as `<id>-<version>`; guarded by [requested].
@@ -66,22 +66,18 @@ class ThumbnailGenerator @JvmOverloads constructor(
 				requested.remove(path)
 				requested.addFirst(path)
 			}
-			if (isRunning) {
-				return
-			}
-			isRunning = true
+			val start = minOf(PERSONAL_THUMBNAIL_WORKERS - running, requested.size).coerceAtLeast(0) // personal build: parallel
+			running += start
+			repeat(start) { executor.execute(::makeRequested) }
 		}
-		executor.execute(::makeRequested)
 	}
 
 	private fun resume() {
 		synchronized(requested) {
-			if (isRunning || requested.isEmpty()) {
-				return
-			}
-			isRunning = true
+			val start = minOf(PERSONAL_THUMBNAIL_WORKERS - running, requested.size).coerceAtLeast(0) // personal build: parallel
+			running += start
+			repeat(start) { executor.execute(::makeRequested) }
 		}
-		executor.execute(::makeRequested)
 	}
 
 	private fun makeRequested() {
@@ -91,7 +87,7 @@ class ThumbnailGenerator @JvmOverloads constructor(
 				// checked together with isRunning, so that resume() can't miss the end of the downloads
 				val next = if (contentCache.hasAwaitedDownloads()) null else requested.removeFirstOrNull()
 				if (next == null) {
-					isRunning = false
+					running--
 				}
 				next
 			} ?: break
@@ -118,12 +114,13 @@ class ThumbnailGenerator @JvmOverloads constructor(
 	 * @return whether a preview was made
 	 */
 	private fun make(path: VaultPath): Boolean {
-		val metadata = metadataCache.cachedDocument(path)?.takeIf { it.isImage } ?: return false
+		val metadata = metadataCache.cachedDocument(path)?.takeIf { personalHasPreview(it) } ?: return false
 		val version = store.version(metadata) ?: return false
 		val key = "${metadata.id}-$version"
 		if (store.thumbnail(metadata) != null || synchronized(requested) { key in undecodable }) {
 			return false
 		}
+		if (personalIsVideo(metadata)) return personalVideoThumbnail(path)?.let { store.put(metadata, version, it); events.onChanged(requireNotNull(path.parent)); true } ?: false.also { synchronized(requested) { undecodable.add(key) } } // personal build
 		val copy = contentCache.currentCopy(path, metadata)
 		val image = copy ?: download(path)
 		try {

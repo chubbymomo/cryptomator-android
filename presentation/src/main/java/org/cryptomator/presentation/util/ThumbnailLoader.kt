@@ -3,6 +3,7 @@ package org.cryptomator.presentation.util
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
+import org.cryptomator.data.documents.ThumbnailCipher
 import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
@@ -41,7 +42,7 @@ class ThumbnailLoader @Inject constructor() {
 
 	private fun decode(thumbnail: File): Bitmap? {
 		return try {
-			BitmapFactory.decodeFile(thumbnail.absolutePath)
+			ThumbnailCipher.read(thumbnail)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) } // personal build: encrypted
 		} catch (e: OutOfMemoryError) {
 			null
 		}

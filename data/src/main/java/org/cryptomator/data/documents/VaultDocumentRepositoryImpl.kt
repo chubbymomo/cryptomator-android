@@ -112,7 +112,7 @@ class VaultDocumentRepositoryImpl @Inject constructor(
 	}
 
 	private fun node(parent: CachedVaultFolder, metadata: DocumentMetadataEntity): CloudNode {
-		val thumbnail = metadata.takeIf { it.isImage }?.let(lazyThumbnailStore.get()::thumbnail)
+		val thumbnail = metadata.takeIf { personalHasPreview(it) }?.let(lazyThumbnailStore.get()::thumbnail) // personal build: videos too
 		return cachedVaultNode(parent, metadata, metadataCache.documentId(metadata), metadataCache.uploadFailure(metadata), thumbnail)
 	}
 

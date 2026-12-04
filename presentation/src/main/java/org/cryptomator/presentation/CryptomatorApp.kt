@@ -248,6 +248,7 @@ class CryptomatorApp : Application(), HasComponent<ApplicationComponent> {
 			.cryptorsModule(CryptorsModule(appCryptors)) //
 			.build()
 		applicationComponentInitialized.countDown()
+		applicationComponent.thumbnailCipher() // personal build: thumbnails are encrypted, see ThumbnailCipher
 	}
 
 	private fun cleanupCache() {

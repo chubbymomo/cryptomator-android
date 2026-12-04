@@ -20,6 +20,7 @@ import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.NavigationMod
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.NavigationMode.SELECT_ITEMS
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.SelectionMode.FILES_ONLY
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings.SelectionMode.FOLDERS_ONLY
+import org.cryptomator.presentation.docprovider.personalWithRestOfFolder
 import org.cryptomator.presentation.model.CloudFileModel
 import org.cryptomator.presentation.model.CloudFolderModel
 import org.cryptomator.presentation.model.CloudNodeModel
@@ -96,7 +97,7 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		override fun onThumbnailMissing(cloudFile: CloudFileModel) {
 			if (missingThumbnails.isEmpty()) {
 				binding.recyclerViewLayout.recyclerView.post {
-					browseFilesPresenter.onThumbnailsMissing(ArrayList(missingThumbnails))
+					browseFilesPresenter.onThumbnailsMissing(personalWithRestOfFolder(missingThumbnails, folder.path, renderedCloudNodes())) // personal build: whole folder
 					missingThumbnails.clear()
 				}
 			}
