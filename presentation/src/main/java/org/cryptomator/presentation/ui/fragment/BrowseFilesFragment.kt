@@ -27,6 +27,7 @@ import org.cryptomator.presentation.model.CloudNodeModel
 import org.cryptomator.presentation.model.ProgressModel
 import org.cryptomator.presentation.presenter.BrowseFilesPresenter
 import org.cryptomator.presentation.ui.adapter.BrowseFilesAdapter
+import org.cryptomator.presentation.ui.adapter.personalGridLayoutManager
 import org.cryptomator.presentation.util.ResourceHelper.Companion.getPixelOffset
 import java.util.Optional
 import javax.inject.Inject
@@ -121,7 +122,7 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		cloudNodesAdapter.setChooseCloudNodeSettings(chooseCloudNodeSettings)
 		navigationMode?.let { cloudNodesAdapter.updateNavigationMode(it) }
 
-		binding.recyclerViewLayout.recyclerView.layoutManager = LinearLayoutManager(context())
+		binding.recyclerViewLayout.recyclerView.layoutManager = personalGridLayoutManager(context(), cloudNodesAdapter) // personal build: photo grid
 		binding.recyclerViewLayout.recyclerView.adapter = cloudNodesAdapter
 		binding.recyclerViewLayout.recyclerView.setHasFixedSize(true)
 		binding.recyclerViewLayout.recyclerView.setPadding(0, 0, 0, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 88f, resources.displayMetrics).toInt())

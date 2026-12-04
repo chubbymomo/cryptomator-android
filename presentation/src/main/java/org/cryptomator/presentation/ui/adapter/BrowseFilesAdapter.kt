@@ -58,8 +58,10 @@ constructor(
 		return VaultContentViewHolder(binding)
 	}
 
+	override fun getItemViewType(position: Int): Int = personalTileType(getItem(position), mimeTypes) // personal build: photo grid
+
 	override fun getItemBinding(inflater: LayoutInflater, parent: ViewGroup?, viewType: Int): ItemBrowseFilesNodeBinding {
-		return ItemBrowseFilesNodeBinding.inflate(inflater, parent, false)
+		return ItemBrowseFilesNodeBinding.inflate(inflater, parent, false).also { personalMakeTile(it, parent, viewType) } // personal build: photo grid
 	}
 
 	fun addOrReplaceCloudNode(cloudNodeModel: CloudNodeModel<*>) {
