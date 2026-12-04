@@ -58,6 +58,7 @@ import org.cryptomator.generator.InstanceState
 import org.cryptomator.presentation.CryptomatorApp
 import org.cryptomator.presentation.R
 import org.cryptomator.presentation.docprovider.documentUri
+import org.cryptomator.presentation.docprovider.personalStreamIntent
 import org.cryptomator.presentation.exception.ExceptionHandlers
 import org.cryptomator.presentation.intent.BrowseFilesIntent
 import org.cryptomator.presentation.intent.ChooseCloudNodeSettings
@@ -1000,6 +1001,7 @@ class BrowseFilesPresenter @Inject constructor( //
 	}
 
 	fun onFileClicked(cloudFile: CloudFileModel) {
+		personalStreamIntent(cloudFile, mimeTypes)?.let { if (runCatching { startIntent(it) }.isSuccess) return } // personal build
 		readFilesWithProgress(listOf(cloudFile), Intent.ACTION_VIEW)
 	}
 

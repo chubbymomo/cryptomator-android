@@ -386,6 +386,7 @@ class CryptomatorDocumentsProvider : DocumentsProvider() {
 		}
 		try {
 			if (!writing) {
+				if (pinnedFile == null) personalStreamedDocument(context!!, appComponent.vaultStreams(), path, ::vaultsUsed)?.let { return it } // personal build
 				val localFile = pinnedFile ?: whileUnlocked(path.vault, ::authenticationRequired) { contentCache.file(path, signal) }
 				try {
 					// kept in use until the reader closes the file, so that a writer gets a copy of its own meanwhile, see
