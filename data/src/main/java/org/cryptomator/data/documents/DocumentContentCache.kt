@@ -913,6 +913,7 @@ class DocumentContentCache @JvmOverloads constructor(
 	 */
 	fun evict() {
 		deleteUnrecorded()
+		deleteEvictable() // personal build: no decrypted copies stay on the phone once all vaults are locked
 		thumbnails?.evict()
 	}
 
